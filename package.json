@@ -15,7 +15,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "admin:create": "prisma generate && tsx scripts/create-admin.ts",
-    "test": "tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts",
+    "test": "node --conditions=react-server --import tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts lib/customer-password.test.ts",
     "customers:backfill:preview": "prisma generate && tsx scripts/preview-customer-backfill.ts"
   },
   "dependencies": {
@@ -32,7 +32,8 @@
     "@ai-sdk/openai-compatible": "3.0.93",
     "@ai-sdk/provider": "4.0.39",
     "@upstash/ratelimit": "2.2.1",
-    "@upstash/redis": "1.41.0"
+    "@upstash/redis": "1.41.0",
+    "argon2": "0.45.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
@@ -46,5 +47,8 @@
     "tailwindcss": "4.3.5",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
