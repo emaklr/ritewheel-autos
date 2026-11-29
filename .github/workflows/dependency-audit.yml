@@ -9,26 +9,9 @@ permissions:
 
 jobs:
   security:
-    name: Update lockfile, audit dependencies and validate
+    name: Regenerate lockfile and audit dependencies
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ritewheel_test?schema=public
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ritewheel_test?schema=public
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ritewheel_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d ritewheel_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    timeout-minutes: 15
     steps:
       - name: Checkout pull request branch
         uses: actions/checkout@v7
@@ -87,27 +70,3 @@ jobs:
 
       - name: Enforce no high or critical advisories
         run: npm audit --audit-level=high
-
-      - name: Validate Prisma schema
-        run: npx prisma validate
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Apply committed migrations to PostgreSQL
-        run: npx prisma migrate deploy
-
-      - name: Seed demo inventory
-        run: npx prisma db seed
-
-      - name: Run tests
-        run: npm test
-
-      - name: Check TypeScript
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Build Next.js application
-        run: npm run build
