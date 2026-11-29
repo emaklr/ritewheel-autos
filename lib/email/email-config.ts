@@ -83,6 +83,9 @@ export function getTransactionalEmailConfig(
   env: EmailEnvironment = process.env,
 ): TransactionalEmailConfig {
   const apiKey = requiredValue(env.RESEND_API_KEY, "RESEND_API_KEY");
+  if (/[\\r\\n\\s]/.test(apiKey)) {
+    throw new TypeError("RESEND_API_KEY must not contain whitespace.");
+  }
   const from = validateEmailSender(requiredValue(env.EMAIL_FROM, "EMAIL_FROM"));
   const rawAppUrl = requiredValue(env.APP_URL, "APP_URL");
   const appUrl = validateCanonicalAppUrl(rawAppUrl, env.NODE_ENV);
@@ -101,10 +104,14 @@ export function buildCustomerAuthUrl(
   }
 
   const canonicalOrigin = validateCanonicalAppUrl(appUrl, nodeEnv);
-  const path =
-    kind === "verification"
-      ? "/account/verify-email"
-      : "/account/reset-password";
+  const path = {
+    verification: "/account/verify-email",
+    "password-reset": "/account/reset-password",
+  }[kind];
+
+  if (!path) {
+    throw new TypeError("Unsupported customer authentication email link kind.");
+  }
   const url = new URL(path, canonicalOrigin);
   url.searchParams.set("token", token);
 
