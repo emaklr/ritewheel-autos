@@ -1,21 +1,40 @@
-name: Dependency audit report
+name: Dependency security validation
 
 on:
   pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  audit:
-    name: Report npm audit advisories
+  security:
+    name: Update lockfile, audit dependencies and validate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ritewheel_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ritewheel_test?schema=public
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ritewheel_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ritewheel_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
-      - name: Checkout repository
+      - name: Checkout pull request branch
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -23,10 +42,27 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install locked dependencies
+      - name: Regenerate the lockfile from approved package constraints
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit regenerated lockfile to the pull request branch
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore(deps): regenerate secure npm lockfile"
+            git push origin "HEAD:${BRANCH_NAME}"
+          else
+            echo "Lockfile already matches package.json."
+          fi
+
+      - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Generate advisory report
+      - name: Report npm audit advisories
         run: |
           npm audit --json > npm-audit.json || true
           node <<'NODE'
@@ -43,15 +79,35 @@ jobs:
               ? entry
               : `${entry.title} (${entry.url})`).join('; ');
             summary.push(`| ${name} | ${item.severity} | ${item.isDirect ? 'yes' : 'no'} | ${item.range} | ${JSON.stringify(item.fixAvailable)} | ${advisories} |`);
-            console.log('AUDIT_PACKAGE', JSON.stringify({
-              name,
-              severity: item.severity,
-              isDirect: item.isDirect,
-              range: item.range,
-              fixAvailable: item.fixAvailable,
-              via: item.via
-            }));
+            console.log('AUDIT_PACKAGE', JSON.stringify({ name, severity: item.severity, isDirect: item.isDirect, range: item.range, fixAvailable: item.fixAvailable, via: item.via }));
           }
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
           console.log('AUDIT_TOTALS', JSON.stringify(totals));
           NODE
+
+      - name: Enforce no high or critical advisories
+        run: npm audit --audit-level=high
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply committed migrations to PostgreSQL
+        run: npx prisma migrate deploy
+
+      - name: Seed demo inventory
+        run: npx prisma db seed
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build Next.js application
+        run: npm run build
