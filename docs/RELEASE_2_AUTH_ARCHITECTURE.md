@@ -1,6 +1,6 @@
 # Release 2 — Authentication & Identity Architecture
 
-**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests merged; typed Resend email foundation merged; verification-token and strict customer Origin security foundations merged; registration, verification and resend APIs implemented behind explicit rollout gates  
+**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests merged; typed Resend email foundation merged; verification-token and strict customer Origin security foundations merged; registration, verification and resend APIs merged behind explicit rollout gates; login, current/all logout and session introspection APIs implemented behind the same rollout gate  
 **Scope:** The Customer and CustomerAccount persistence foundation and customer password-hashing helper may be implemented independently without enabling registration or login. Public customer authentication remains gated by the prerequisites below.  
 **Related:** [Release 2 scope](./RELEASE_2_SCOPE.md) · [Tracking issue #31](https://github.com/emaklr/ritewheel-autos/issues/31)
 
@@ -94,7 +94,7 @@ Centralize server-only helpers to resolve the current verified customer, require
 Use a purpose-bound token record containing account ID, token hash, purpose, expiry, creation and consumption timestamps. Proposed expiry: **24 hours**. Replacing a token invalidates the old one. Consumption and account verification must be atomic and safe under concurrent requests. Successful verification sets emailVerifiedAt, consumes the token and triggers the guarded guest-history association in Section 6.
 
 ### Login and logout
-Use generic credential failure responses for unknown email, wrong password and disabled accounts. Apply per-IP and per-account-key rate limits, with progressive throttling rather than permanent lockouts attackers could weaponise. Do not issue a session to unverified or disabled accounts. Logout revokes the current session server-side; logout-all revokes all account sessions.
+Use generic credential failure responses for unknown email, wrong password, unverified email and disabled accounts. Apply per-IP and per-account-key rate limits, with progressive throttling rather than permanent lockouts attackers could weaponise. Do not issue a session to unverified or disabled accounts. Login updates lastLoginAt and creates a separate database-backed session. Logout-current revokes the presented session; logout-all revokes every session belonging to the verified customer. The session introspection endpoint returns only a minimal customer profile and no session token or internal security fields.
 
 ### Password recovery/reset
 Forgot-password always returns the same public response regardless of account existence. Apply rate limits. Reset tokens are random, single-use, purpose-bound, stored only as hashes and expire after a proposed **30 minutes**. Consume atomically, update the password hash, revoke all existing sessions, and require a normal login rather than silently signing the user in. Never log passwords or raw tokens.
@@ -173,7 +173,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
 4. Add the customer-only Argon2id password service, typed Resend email provider, atomic verification-token issuance/consumption and strict Origin checks (merged).
-5. Add gated registration, email verification and resend APIs (implemented; rollout disabled); login, logout, recovery and account security remain next.
+5. Add gated registration, email verification and resend APIs (merged; rollout disabled). Add login, logout-current, logout-all and session introspection APIs (implemented; rollout disabled). Password recovery/reset and account security remain next.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
 8. Add distributed rate limiting, CSRF/origin protection, security logging and production configuration.
