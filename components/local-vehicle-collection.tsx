@@ -178,7 +178,12 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
     }
 
     const next = slugs.filter((slug) => slug !== vehicleSlug);
-    writeSavedSlugs(next);
+    if (mode === "saved") {
+      writeSavedSlugs(next);
+    } else {
+      window.localStorage.setItem(KEYS.compare, JSON.stringify(next.slice(0, 3)));
+      window.dispatchEvent(new Event("ritewheel-local-collection-updated"));
+    }
     setSlugs(next);
   }
 
