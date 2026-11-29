@@ -83,7 +83,7 @@ export function getTransactionalEmailConfig(
   env: EmailEnvironment = process.env,
 ): TransactionalEmailConfig {
   const apiKey = requiredValue(env.RESEND_API_KEY, "RESEND_API_KEY");
-  if (/[\\r\\n\\s]/.test(apiKey)) {
+  if (/\s/.test(apiKey)) {
     throw new TypeError("RESEND_API_KEY must not contain whitespace.");
   }
   const from = validateEmailSender(requiredValue(env.EMAIL_FROM, "EMAIL_FROM"));
