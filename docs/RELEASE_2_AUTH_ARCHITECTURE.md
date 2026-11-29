@@ -173,7 +173,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
 4. Add the customer-only Argon2id password service, typed Resend email provider, atomic verification-token issuance/consumption and strict Origin checks (merged).
-5. Add gated registration, email verification and resend APIs (merged; rollout disabled). Add login, logout-current, logout-all and session introspection APIs (implemented; rollout disabled). Password recovery/reset and account security remain next.
+5. Add gated registration, email verification and resend APIs (merged; rollout disabled). Add login, logout-current, logout-all and session introspection APIs (implemented; rollout disabled). Add generic forgot-password and atomic password-reset APIs (implemented; rollout disabled). Password change and remaining account-security features remain next.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
 8. Add distributed rate limiting, CSRF/origin protection, security logging and production configuration.
@@ -185,11 +185,11 @@ Do not enable customer registration before email delivery and distributed rate l
 ## 12. Required test coverage
 
 - Customer Argon2id password correctness, unique salts, UTF-8 byte limits and malformed-hash rejection; preserve legacy admin scrypt compatibility without changing admin credentials.
-- Atomic concurrent verification/reset and idempotent guest linking.
+- Atomic concurrent verification/reset, one-time reset-token consumption, password updates and session revocation; idempotent guest linking.
 - 30-day absolute and 7-day idle expiry; activity extends idle expiry only.
 - Logout-current, logout-all, password-reset and account-disablement revocation.
 - No protected access for unverified/disabled accounts.
-- Generic registration/login/recovery responses prevent account enumeration.
+- Generic registration/login/forgot-password responses prevent account enumeration; password-reset links are purpose-bound, single-use and expire after 30 minutes.
 - Customer A cannot access Customer B's garage, profile, requests, conversations or saved data by changing IDs.
 - Staff cannot access customer account credentials, customer-private security data or staff-restricted operations.
 - Guest linking requires exact verified email; no phone/name/fuzzy match; conflicting/duplicate associations remain unchanged and flagged.
