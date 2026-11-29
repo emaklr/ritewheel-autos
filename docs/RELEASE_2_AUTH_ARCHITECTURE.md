@@ -1,7 +1,7 @@
 # Release 2 — Authentication & Identity Architecture
 
-**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers and policy tests added in the current PR; public authentication remains gated  
-**Scope:** The Customer and CustomerAccount persistence foundation may be implemented independently without enabling registration or login. Public customer authentication remains gated by the prerequisites below.  
+**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests added in the current PR; public authentication remains gated  
+**Scope:** The Customer and CustomerAccount persistence foundation and customer password-hashing helper may be implemented independently without enabling registration or login. Public customer authentication remains gated by the prerequisites below.  
 **Related:** [Release 2 scope](./RELEASE_2_SCOPE.md) · [Tracking issue #31](https://github.com/emaklr/ritewheel-autos/issues/31)
 
 ## 1. Confirmed product decisions
@@ -148,7 +148,7 @@ Validate every body, query and path parameter server-side using the existing Zod
 
 ## 9. Password hashing and compatibility
 
-Use Argon2id for new customer passwords. Before choosing a package, verify Node.js/Next.js/Vercel compatibility, CI and production build behaviour, and benchmark parameters. Choose one maintained implementation, not multiple libraries. Encoded hashes must retain algorithm parameters for future upgrades.
+Use Argon2id for new customer passwords. The current implementation uses the maintained `argon2` 0.45.2 package (Node.js >=22; Vercel is configured for Node.js 22.x) with Argon2id parameters `m=19456 KiB`, `t=2`, `p=1`, a 16-byte random salt and a 32-byte output. These meet OWASP's baseline recommendation. Hashes are encoded in PHC format so algorithm parameters remain attached to each hash. The password service is server-only, accepts 12–128 UTF-8 bytes without trimming or normalizing the password, and fails closed for malformed or unsupported stored hashes. CI and Preview build/runtime validation remain required before merge; measure the deployed Vercel hash/verify latency under representative load before enabling public authentication. Choose one implementation, not multiple libraries.
 
 Existing admin credentials use a different hash implementation. Do not mass-reset or invalidate them. Preserve verification compatibility and consider gradual rehashing separately. A shared password service is acceptable only if it safely supports legacy admin hashes during transition.
 
@@ -170,7 +170,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 1. Add Customer and CustomerAccount models and constraints without changing guest flows. This foundation introduces no public registration, login or session endpoints.
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (current PR). Public routes remain gated.
-4. Add password hashing and email provider abstraction.
+4. Add the customer-only Argon2id password service (current PR); add the email provider abstraction separately.
 5. Implement registration, verification, login, logout, recovery and account security.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
@@ -182,7 +182,7 @@ Do not enable customer registration before email delivery and distributed rate l
 
 ## 12. Required test coverage
 
-- Password correctness, legacy admin hash compatibility, token expiry/single-use/replacement/replay and hashed-at-rest storage.
+- Customer Argon2id password correctness, unique salts, UTF-8 byte limits and malformed-hash rejection; preserve legacy admin scrypt compatibility without changing admin credentials.
 - Atomic concurrent verification/reset and idempotent guest linking.
 - 30-day absolute and 7-day idle expiry; activity extends idle expiry only.
 - Logout-current, logout-all, password-reset and account-disablement revocation.
