@@ -15,7 +15,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "admin:create": "prisma generate && tsx scripts/create-admin.ts",
-    "test": "node --conditions=react-server --import tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts lib/customer-password.test.ts",
+    "test": "node --conditions=react-server --import tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts lib/customer-password.test.ts lib/email/email-foundation.test.ts",
     "customers:backfill:preview": "prisma generate && tsx scripts/preview-customer-backfill.ts"
   },
   "dependencies": {
@@ -34,7 +34,8 @@
     "@upstash/ratelimit": "2.2.1",
     "@upstash/redis": "1.41.0",
     "argon2": "0.45.2",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "resend": "6.41.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
