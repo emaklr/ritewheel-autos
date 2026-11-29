@@ -57,14 +57,9 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
   const [accountReload, setAccountReload] = useState(0);
 
   useEffect(() => {
-    if (mode !== "saved") {
-      setSource("local");
-      return;
-    }
+    if (mode !== "saved") return;
 
     let cancelled = false;
-    setSource("checking");
-    setAccountError("");
 
     fetch("/api/customer/garage?limit=50", { cache: "no-store" })
       .then(async (response) => {
@@ -116,19 +111,14 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
   const currentKey = slugs.join(",");
   const localLoading = currentKey.length > 0 && loadedKey !== currentKey;
   const localVehicles = currentKey.length > 0 && loadedKey === currentKey ? vehicles : [];
-  const currentError = loadedKey === currentKey ? error : "";
+  const currentError = currentKey.length > 0 && loadedKey === currentKey ? error : "";
   const accountVehicles = accountItems.map((item) => item.vehicle);
   const currentVehicles = source === "account" ? accountVehicles : localVehicles;
   const isLoading = source === "checking" || (source === "local" && localLoading);
   const isSaved = mode === "saved";
 
   useEffect(() => {
-    if (source !== "local" || slugs.length === 0) {
-      setVehicles([]);
-      setLoadedKey("");
-      setError("");
-      return;
-    }
+    if (source !== "local" || slugs.length === 0) return;
 
     const controller = new AbortController();
     const key = slugs.join(",");
