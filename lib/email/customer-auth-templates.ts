@@ -22,6 +22,29 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#039;");
 }
 
+function validateActionUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new TypeError("Customer authentication email links must be absolute URLs.");
+  }
+
+  const localHttp =
+    url.protocol === "http:" &&
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+
+  if (
+    (url.protocol !== "https:" && !localHttp) ||
+    url.username ||
+    url.password
+  ) {
+    throw new TypeError("Customer authentication email links must use HTTPS.");
+  }
+
+  return url.toString();
+}
+
 function renderActionEmail(input: {
   subject: string;
   heading: string;
@@ -34,7 +57,7 @@ function renderActionEmail(input: {
 }): RenderedEmail {
   const name = greeting(input.displayName);
   const subject = input.subject;
-  const safeUrl = escapeHtml(input.actionUrl);
+  const actionUrl = validateActionUrl(input.actionUrl);\n  const safeUrl = escapeHtml(actionUrl);
 
   return {
     subject,
@@ -43,7 +66,7 @@ function renderActionEmail(input: {
       "",
       input.explanation,
       "",
-      `${input.actionLabel}: ${input.actionUrl}`,
+      `${input.actionLabel}: ${actionUrl}`,
       "",
       input.expiry,
       input.ignoreNote,
