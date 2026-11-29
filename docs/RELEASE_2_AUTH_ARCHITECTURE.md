@@ -1,6 +1,6 @@
 # Release 2 — Authentication & Identity Architecture
 
-**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests added in the current PR; public authentication remains gated  
+**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests merged; typed Resend email foundation added in the current PR; public authentication remains gated  
 **Scope:** The Customer and CustomerAccount persistence foundation and customer password-hashing helper may be implemented independently without enabling registration or login. Public customer authentication remains gated by the prerequisites below.  
 **Related:** [Release 2 scope](./RELEASE_2_SCOPE.md) · [Tracking issue #31](https://github.com/emaklr/ritewheel-autos/issues/31)
 
@@ -125,9 +125,9 @@ Ambiguous records remain unlinked until staff review. Phone-only or name-only ma
 
 ## 7. Email delivery
 
-Create a small server-only email service abstraction with typed templates for verification, resend, password reset and security notifications. Use Resend as the proposed provider, consistent with FixTrust, behind an interface so provider code is isolated.
+The server-only email foundation now uses the official `resend` Node.js SDK (pinned to 6.41.0) behind an `EmailProvider` interface. It provides typed verification/resend, password-reset and security-notification messages. Verification and reset links are built only from the trusted `APP_URL` setting, never the request Host header. The provider accepts an event-specific idempotency key so a retry uses the same key for the same token/event; Resend retains idempotency keys for 24 hours. The provider adapter does not implement automatic retries. A failed delivery must leave the underlying verification/reset token unconsumed so the caller can retry safely with the same event key.
 
-Production must validate the required API key, verified sender and canonical application URL. A development/test provider may capture safe metadata but must never be accepted in production. Use trusted configured URLs, not an untrusted Host header. Handle provider failure/retry safely; an email-send attempt must not consume a token. Do not commit secrets.
+The service requires three server-only environment values: `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL`. `EMAIL_FROM` must use a sender identity verified in Resend; `APP_URL` must be the canonical application origin, and production requires HTTPS. A local HTTP URL is permitted only for localhost outside production. No development provider is wired into runtime; tests inject a fake provider directly, and no email is sent by this PR. Keep secrets out of source control. Do not add public auth routes until sender-domain verification, sender address and canonical application URL are confirmed. Provider failures must be returned as safe delivery errors; never log message tokens, credentials or full verification/reset URLs.
 
 Before implementation, confirm the production sender domain, sender address and canonical application URL.
 
@@ -170,7 +170,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 1. Add Customer and CustomerAccount models and constraints without changing guest flows. This foundation introduces no public registration, login or session endpoints.
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (current PR). Public routes remain gated.
-4. Add the customer-only Argon2id password service (current PR); add the email provider abstraction separately.
+4. Add the customer-only Argon2id password service (merged) and typed Resend email provider foundation (current PR).
 5. Implement registration, verification, login, logout, recovery and account security.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
@@ -191,7 +191,7 @@ Do not enable customer registration before email delivery and distributed rate l
 - Customer A cannot access Customer B's garage, profile, requests, conversations or saved data by changing IDs.
 - Staff cannot access customer account credentials, customer-private security data or staff-restricted operations.
 - Guest linking requires exact verified email; no phone/name/fuzzy match; conflicting/duplicate associations remain unchanged and flagged.
-- Email failure/retry, distributed rate limits, CSRF/origin checks and no sensitive logs.
+- Email failure/retry with stable idempotency keys, canonical-origin link construction, distributed rate limits, CSRF/origin checks and no sensitive logs.
 - Existing guest request flows and existing admin login/workspace continue working.
 - Build, lint, typecheck, migrations and end-to-end/security tests pass.
 
@@ -213,7 +213,7 @@ The Upstash rate-limiting provider decision is approved. These remaining policy 
 
 This document does not authorize public customer registration or authentication until the production prerequisites below are satisfied. The approved Upstash adapter and the foundational Customer/CustomerAccount schema may be implemented independently; neither enables customer sign-in or changes existing guest request flows. It does not propose JWT browser authentication, a combined customer/staff identity table, social login, phone OTP, passwordless login, MFA, a device-management dashboard, Design Studio, checkout, payments, deposits or reservation holds.
 
-**Implementation gate:** Do not enable public customer authentication until email delivery, Upstash credentials in local/Preview/Production environments, account-closure policy, CSRF/Origin enforcement and the required security tests are ready.
+**Implementation gate:** Do not enable public customer authentication until the Resend API key is configured, the sender domain and `EMAIL_FROM` are verified, the production `APP_URL` is confirmed, Upstash credentials are configured in local/Preview/Production environments, the account-closure policy is approved, CSRF/Origin enforcement is complete and the required security tests are ready.
 
 
 ### Legacy request backfill preview
