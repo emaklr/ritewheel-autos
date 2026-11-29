@@ -9,7 +9,11 @@ export interface CustomerAuthEmailIdentity {
 }
 
 function greeting(displayName?: string | null): string {
-  const name = displayName?.trim();
+  const name = displayName
+    ?.replace(/[\\u0000-\\u001F\\u007F]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 80);
   return name ? `Hello ${name},` : "Hello,";
 }
 
