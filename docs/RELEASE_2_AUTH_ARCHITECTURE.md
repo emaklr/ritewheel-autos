@@ -172,8 +172,8 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 1. Add Customer and CustomerAccount models and constraints without changing guest flows. This foundation introduces no public registration, login or session endpoints.
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
-4. Add the customer-only Argon2id password service and typed Resend email provider foundation (merged); add atomic verification-token issuance/consumption and strict Origin checks (current PR).
-5. Implement registration, verification, login, logout, recovery and account security.
+4. Add the customer-only Argon2id password service, typed Resend email provider, atomic verification-token issuance/consumption and strict Origin checks (merged).
+5. Add gated registration, email verification and resend APIs (implemented; rollout disabled); login, logout, recovery and account security remain next.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
 8. Add distributed rate limiting, CSRF/origin protection, security logging and production configuration.

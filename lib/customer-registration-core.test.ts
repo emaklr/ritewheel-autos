@@ -13,7 +13,7 @@ test("reuses one unclaimed CRM Customer when email, name and available phone det
   assert.equal(
     chooseReusableCustomerCandidate([candidate], {
       name: "  seun   abeeb ",
-      phone: "08012345678",
+      phone: "+234 801-234-5678",
     })?.id,
     candidate.id,
   );
