@@ -57,7 +57,8 @@ function renderActionEmail(input: {
 }): RenderedEmail {
   const name = greeting(input.displayName);
   const subject = input.subject;
-  const actionUrl = validateActionUrl(input.actionUrl);\n  const safeUrl = escapeHtml(actionUrl);
+  const actionUrl = validateActionUrl(input.actionUrl);
+  const safeUrl = escapeHtml(actionUrl);
 
   return {
     subject,
