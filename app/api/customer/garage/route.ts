@@ -36,12 +36,12 @@ async function checkGarageWriteLimit(request: Request, customerAccountId: string
   const [ipLimit, accountLimit] = await Promise.all([
     checkRateLimit(
       `customer-garage:ip:${customerAuthClientIp(request)}`,
-      60,
+      100,
       RATE_WINDOW_MS,
     ),
     checkRateLimit(
       `customer-garage:account:${customerAccountId}`,
-      40,
+      100,
       RATE_WINDOW_MS,
     ),
   ]);
