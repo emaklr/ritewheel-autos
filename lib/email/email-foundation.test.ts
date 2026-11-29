@@ -101,6 +101,13 @@ test("renders verification and password-reset emails with escaped names and the 
   assert.doesNotMatch(verification.html, /<img src=x/);
   assert.match(verification.text, /expires in 24 hours/);
 
+  const multilineName = renderCustomerVerificationEmail({
+    displayName: "Customer\\nSecurity update",
+    verificationUrl: "https://ritewheel.example.test/account/verify-email?token=abc",
+  });
+  assert.doesNotMatch(multilineName.text, /\\nSecurity update/);
+  assert.match(multilineName.text, /Hello Customer Security update,/);
+
   const reset = renderCustomerPasswordResetEmail({
     resetUrl: "https://ritewheel.example.test/account/reset-password?token=abc",
   });
