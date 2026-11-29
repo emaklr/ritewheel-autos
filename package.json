@@ -50,6 +50,12 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.7.0": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.7.0": true,
+    "argon2@0.45.2": true
   }
 }
