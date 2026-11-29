@@ -16,21 +16,6 @@ import {
   type CustomerSecurityEmailEvent,
 } from "@/lib/email/customer-auth-templates";
 
-async function deliverCustomerEmail(input: {
-  to: string;
-  eventKey: string;
-  content: { subject: string; html: string; text: string };
-}): Promise<EmailSendResult> {
-  const config = getTransactionalEmailConfig();
-  const provider = createResendEmailProvider(config.apiKey);
-
-  return sendEmailWithProvider(provider, config.from, {
-    to: input.to,
-    idempotencyKey: input.eventKey,
-    ...input.content,
-  });
-}
-
 /** Called for both initial verification and resend, using a new token record ID for each new link. */
 export async function sendCustomerVerificationEmail(input: {
   to: string;
