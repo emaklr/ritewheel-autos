@@ -102,10 +102,10 @@ test("renders verification and password-reset emails with escaped names and the 
   assert.match(verification.text, /expires in 24 hours/);
 
   const multilineName = renderCustomerVerificationEmail({
-    displayName: "Customer\\nSecurity update",
+    displayName: "Customer\nSecurity update",
     verificationUrl: "https://ritewheel.example.test/account/verify-email?token=abc",
   });
-  assert.doesNotMatch(multilineName.text, /\\nSecurity update/);
+  assert.doesNotMatch(multilineName.text, /\nSecurity update/);
   assert.match(multilineName.text, /Hello Customer Security update,/);
 
   const reset = renderCustomerPasswordResetEmail({
@@ -195,7 +195,7 @@ test("validates sender configuration at the provider boundary", async () => {
   };
 
   await assert.rejects(
-    sendEmailWithProvider(provider, "Bad Sender\\r\\nBcc: attacker@example.test", {
+    sendEmailWithProvider(provider, "Bad Sender\r\nBcc: attacker@example.test", {
       to: "customer@example.test",
       idempotencyKey: "event/2",
       subject: "Subject",
