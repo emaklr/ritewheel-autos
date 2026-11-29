@@ -179,3 +179,22 @@ test("rejects invalid outbound input and hides provider error details behind a s
     },
   );
 });
+
+test("validates sender configuration at the provider boundary", async () => {
+  const provider: EmailProvider = {
+    async send() {
+      return { id: "email_test_456" };
+    },
+  };
+
+  await assert.rejects(
+    sendEmailWithProvider(provider, "Bad Sender\\r\\nBcc: attacker@example.test", {
+      to: "customer@example.test",
+      idempotencyKey: "event/2",
+      subject: "Subject",
+      html: "<p>Body</p>",
+      text: "Body",
+    }),
+    /EMAIL_FROM must be a valid sender address/,
+  );
+});
