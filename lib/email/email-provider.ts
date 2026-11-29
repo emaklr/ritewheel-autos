@@ -1,3 +1,5 @@
+import { validateEmailSender } from "@/lib/email/email-config";
+
 export interface RenderedEmail {
   subject: string;
   html: string;
@@ -19,8 +21,8 @@ export interface EmailProvider {
 }
 
 export class EmailDeliveryError extends Error {
-  constructor(message = "Transactional email delivery failed.", options?: ErrorOptions) {
-    super(message, options);
+  constructor(message = "Transactional email delivery failed.") {
+    super(message);
     this.name = "EmailDeliveryError";
   }
 }
@@ -59,13 +61,12 @@ export async function sendEmailWithProvider(
   message: RenderedEmail & { to: string; idempotencyKey: string },
 ): Promise<EmailSendResult> {
   assertMessage(message);
+  const safeFrom = validateEmailSender(from);
 
   try {
-    return await provider.send({ ...message, from });
+    return await provider.send({ ...message, from: safeFrom });
   } catch (error) {
     if (error instanceof EmailDeliveryError) throw error;
-    throw new EmailDeliveryError("Transactional email delivery failed.", {
-      cause: error,
-    });
+    throw new EmailDeliveryError("Transactional email delivery failed.");
   }
 }
