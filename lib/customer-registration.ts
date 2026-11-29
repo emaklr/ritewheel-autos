@@ -8,28 +8,9 @@ import {
   normalizeCustomerEmail,
 } from "@/lib/customer-auth-token-core";
 import { hashCustomerPassword } from "@/lib/customer-password";
+import { chooseReusableCustomerCandidate } from "@/lib/customer-registration-core";
 import { issueCustomerAuthToken } from "@/lib/customer-auth-tokens";
 import { sendCustomerVerificationEmail } from "@/lib/email/customer-auth-email";
-
-function normalizeName(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
-function normalizePhone(value: string | null | undefined): string {
-  return value?.replace(/\D/g, "") ?? "";
-}
-
-function canReuseCustomer(input: {
-  storedName: string;
-  storedPhone: string | null;
-  submittedName: string;
-  submittedPhone?: string;
-}): boolean {
-  if (normalizeName(input.storedName) !== normalizeName(input.submittedName)) return false;
-  const storedPhone = normalizePhone(input.storedPhone);
-  const submittedPhone = normalizePhone(input.submittedPhone);
-  return !storedPhone || !submittedPhone || storedPhone === submittedPhone;
-}
 
 function isUniqueConflict(error: unknown): boolean {
   return typeof error === "object" && error !== null &&
@@ -71,12 +52,10 @@ export async function registerCustomer(input: {
         take: 2,
       });
 
-      const reusable = matches.length === 1 && !matches[0].account && canReuseCustomer({
-        storedName: matches[0].name,
-        storedPhone: matches[0].phone,
-        submittedName: input.name,
-        submittedPhone: input.phone,
-      }) ? matches[0] : null;
+      const reusable = chooseReusableCustomerCandidate(matches, {
+        name: input.name,
+        phone: input.phone,
+      });
 
       const customer = reusable
         ? reusable
