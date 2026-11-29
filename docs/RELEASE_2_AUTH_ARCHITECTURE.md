@@ -1,6 +1,6 @@
 # Release 2 — Authentication & Identity Architecture
 
-**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests merged; typed Resend email foundation added in the current PR; public authentication remains gated  
+**Status:** Architecture approved; customer identity and request relations merged; Development migrations applied; read-only backfill preview completed (no records to migrate); customer session and auth-token persistence merged; server-side customer session lifecycle helpers merged; customer Argon2id password service and tests merged; typed Resend email foundation merged; verification-token and strict customer Origin security foundations added in the current PR; public authentication remains gated  
 **Scope:** The Customer and CustomerAccount persistence foundation and customer password-hashing helper may be implemented independently without enabling registration or login. Public customer authentication remains gated by the prerequisites below.  
 **Related:** [Release 2 scope](./RELEASE_2_SCOPE.md) · [Tracking issue #31](https://github.com/emaklr/ritewheel-autos/issues/31)
 
@@ -129,11 +129,13 @@ The server-only email foundation now uses the official `resend` Node.js SDK (pin
 
 The service requires three server-only environment values: `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL`. `EMAIL_FROM` must use a sender identity verified in Resend; `APP_URL` must be the canonical application origin, and production requires HTTPS. A local HTTP URL is permitted only for localhost outside production. No development provider is wired into runtime; tests inject a fake provider directly, and no email is sent by this PR. Keep secrets out of source control. Do not add public auth routes until sender-domain verification, sender address and canonical application URL are confirmed. Provider failures must be returned as safe delivery errors; never log message tokens, credentials or full verification/reset URLs.
 
-The current PR does not configure these environment values or send test/production email. Confirm the production sender domain, sender address and canonical application URL before enabling any authentication flow that sends email.
+The email foundation is merged, but this PR does not configure these environment values or send test/production email. Confirm the production sender domain, sender address and canonical application URL before enabling any authentication flow that sends email.
 
 ## 8. API security and rate limiting
 
 The shared adapter in `lib/rate-limit.ts` uses **Upstash Redis with `@upstash/ratelimit` and `@upstash/redis`** for the existing Release 1 API limits. It uses sliding-window policies, disables the SDK's default allow-on-timeout behavior, disables the SDK's process-local ephemeral cache, and HMAC-hashes client identifiers before sending them to Redis. Missing credentials or Redis failures produce a service-unavailable result in deployed production/preview; a process-local fallback is retained only for local development. The six existing policies (admin login, Concierge, enquiry, purchase-interest, sourcing request and test-drive) preserve their current limits. Add distinct policies for customer registration, verification/resend, forgot-password, reset, password change and other sensitive customer operations when those endpoints are implemented. Vercel Firewall may provide an additional edge layer, but it does not replace application-level limits keyed by account/email identifiers.
+
+The current PR adds `isAllowedCustomerAuthMutation()` and a testable customer-origin policy for future customer mutation routes. It requires an exact match between the request Origin and the trusted canonical `APP_URL`, rejects missing/null Origin, rejects cross-site and same-site Fetch Metadata, and fails closed when APP_URL is absent or invalid. Customer-auth mutation routes must call it before reading or mutating authenticated state. Preview must have its own trusted APP_URL origin before those routes are tested there. Existing guest routes and admin request handling are unchanged.
 
 Cookie authentication requires CSRF protection:
 - Keep SameSite=Lax.
@@ -170,7 +172,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 1. Add Customer and CustomerAccount models and constraints without changing guest flows. This foundation introduces no public registration, login or session endpoints.
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
-4. Add the customer-only Argon2id password service (merged) and typed Resend email provider foundation (current PR).
+4. Add the customer-only Argon2id password service and typed Resend email provider foundation (merged); add atomic verification-token issuance/consumption and strict Origin checks (current PR).
 5. Implement registration, verification, login, logout, recovery and account security.
 6. Enable guarded guest-history linking after verification.
 7. Integrate account ownership into My Garage and customer features.
@@ -191,7 +193,7 @@ Do not enable customer registration before email delivery and distributed rate l
 - Customer A cannot access Customer B's garage, profile, requests, conversations or saved data by changing IDs.
 - Staff cannot access customer account credentials, customer-private security data or staff-restricted operations.
 - Guest linking requires exact verified email; no phone/name/fuzzy match; conflicting/duplicate associations remain unchanged and flagged.
-- Email failure/retry with stable idempotency keys, canonical-origin link construction, distributed rate limits, CSRF/origin checks and no sensitive logs.
+- Email failure/retry with stable idempotency keys, canonical-origin link construction, atomic single-use verification-token consumption, strict customer Origin/Fetch Metadata checks, distributed rate limits, CSRF controls and no sensitive logs.
 - Existing guest request flows and existing admin login/workspace continue working.
 - Build, lint, typecheck, migrations and end-to-end/security tests pass.
 
