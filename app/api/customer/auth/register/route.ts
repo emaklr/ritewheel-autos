@@ -13,7 +13,7 @@ const registrationSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.email().max(254).transform(normalizeCustomerEmail),
   password: z.string().refine(
-    (value) => Buffer.byteLength(value, "utf8") >= 12 && Buffer.byteLength(value, "utf8") <= 128,
+    (value) => value.trim().length > 0 && Buffer.byteLength(value, "utf8") >= 12 && Buffer.byteLength(value, "utf8") <= 128,
     "Password must contain 12–128 UTF-8 bytes.",
   ),
   phone: z.string().trim().min(7).max(30).optional(),

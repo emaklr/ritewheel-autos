@@ -55,7 +55,7 @@ export async function registerCustomer(input: {
   const expiresAt = getCustomerAuthTokenExpiry("EMAIL_VERIFICATION", now);
   const prisma = getPrismaClient();
 
-  let issued: { customerAccountId: string; displayName: string; tokenRecordId: string } | null;
+  let issued: { displayName: string; tokenRecordId: string } | null;
 
   try {
     issued = await prisma.$transaction(async (tx) => {
@@ -67,11 +67,11 @@ export async function registerCustomer(input: {
 
       const matches = await tx.customer.findMany({
         where: { emailNormalized: email },
-        select: { id: true, name: true, phone: true },
+        select: { id: true, name: true, phone: true, account: { select: { id: true } } },
         take: 2,
       });
 
-      const reusable = matches.length === 1 && canReuseCustomer({
+      const reusable = matches.length === 1 && !matches[0].account && canReuseCustomer({
         storedName: matches[0].name,
         storedPhone: matches[0].phone,
         submittedName: input.name,
@@ -112,7 +112,6 @@ export async function registerCustomer(input: {
       });
 
       return {
-        customerAccountId: account.id,
         displayName: customer.name,
         tokenRecordId: tokenRecord.id,
       };
