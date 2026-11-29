@@ -129,7 +129,7 @@ The server-only email foundation now uses the official `resend` Node.js SDK (pin
 
 The service requires three server-only environment values: `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL`. `EMAIL_FROM` must use a sender identity verified in Resend; `APP_URL` must be the canonical application origin, and production requires HTTPS. A local HTTP URL is permitted only for localhost outside production. No development provider is wired into runtime; tests inject a fake provider directly, and no email is sent by this PR. Keep secrets out of source control. Do not add public auth routes until sender-domain verification, sender address and canonical application URL are confirmed. Provider failures must be returned as safe delivery errors; never log message tokens, credentials or full verification/reset URLs.
 
-Before implementation, confirm the production sender domain, sender address and canonical application URL.
+The current PR does not configure these environment values or send test/production email. Confirm the production sender domain, sender address and canonical application URL before enabling any authentication flow that sends email.
 
 ## 8. API security and rate limiting
 
@@ -169,7 +169,7 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 
 1. Add Customer and CustomerAccount models and constraints without changing guest flows. This foundation introduces no public registration, login or session endpoints.
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
-3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (current PR). Public routes remain gated.
+3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
 4. Add the customer-only Argon2id password service (merged) and typed Resend email provider foundation (current PR).
 5. Implement registration, verification, login, logout, recovery and account security.
 6. Enable guarded guest-history linking after verification.
@@ -203,7 +203,7 @@ The two policy choices in Section 1 are settled. Before implementation, review t
 2. **Token expiry:** 24 hours for verification; 30 minutes for password reset.
 3. **Session UI:** logout-current and logout-all only; no per-device management screen in Release 2.
 4. **Account closure:** approve retention/anonymisation policy before implementation.
-5. **Email operations:** confirm production sender domain, sender address and canonical app URL.
+5. **Email operations:** verify the production sender domain in Resend, then set `RESEND_API_KEY` as a Vercel Secret, set `EMAIL_FROM` to the verified sender identity, and set `APP_URL` to the canonical HTTPS origin.
 6. **Ambiguous guest records:** leave unlinked and send to staff review; never auto-merge conflicting Customers.
 7. **Rate limiting:** Upstash Redis is selected and the shared adapter is implemented for existing Release 1 endpoints. Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for local distributed-path testing and in Vercel Production/Preview before public authentication. Store integration credentials as Vercel Secrets, not readable Config values. Deployed production/preview requests must fail closed with a temporary service error if Upstash is missing or unavailable; only local development may use the process-local fallback.
 
