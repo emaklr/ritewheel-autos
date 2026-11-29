@@ -199,7 +199,7 @@ Do not enable customer registration before email delivery and distributed rate l
 
 ## 13. Remaining approval prerequisites
 
-The two policy choices in Section 1 are settled. Before implementation, review these proposed defaults and dependencies:
+The two policy choices in Section 1 are settled. Before enabling public authentication, complete and approve these remaining dependencies:
 
 1. **Email normalization:** trim and case-normalize for account uniqueness and exact guest matching; no provider-specific rewriting.
 2. **Token expiry:** 24 hours for verification; 30 minutes for password reset.
