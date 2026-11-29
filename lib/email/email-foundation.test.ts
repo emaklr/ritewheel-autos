@@ -64,6 +64,9 @@ test("requires HTTPS canonical URLs in production and only permits local HTTP in
   assert.throws(() => validateCanonicalAppUrl("https://example.test/untrusted/path", "production"));
   assert.throws(() => validateCanonicalAppUrl("https://user:pass@example.test", "production"));
   assert.throws(() => validateCanonicalAppUrl("https://example.test/?next=//evil.test", "production"));
+  assert.throws(() => renderCustomerVerificationEmail({
+    verificationUrl: "javascript:alert(1)",
+  }));
 });
 
 test("builds verification and reset links from the configured origin only", () => {
@@ -77,6 +80,15 @@ test("builds verification and reset links from the configured origin only", () =
     `https://ritewheel.example.test/account/reset-password?token=${token}`,
   );
   assert.throws(() => buildCustomerAuthUrl("verification", "short", "https://ritewheel.example.test"));
+  assert.equal(
+    buildCustomerAuthUrl(
+      "verification",
+      token,
+      "http://localhost:3000",
+      "development",
+    ),
+    `http://localhost:3000/account/verify-email?token=${token}`,
+  );
 });
 
 test("renders verification and password-reset emails with escaped names and the agreed expiry", () => {
@@ -108,10 +120,10 @@ test("renders security notifications without exposing tokens or credentials", ()
 });
 
 test("provider injection sends the expected event and preserves idempotency", async () => {
-  let sent: OutboundEmail | null = null;
+  const sentMessages: OutboundEmail[] = [];
   const provider: EmailProvider = {
     async send(message) {
-      sent = message;
+      sentMessages.push(message);
       return { id: "email_test_123" };
     },
   };
@@ -129,9 +141,9 @@ test("provider injection sends the expected event and preserves idempotency", as
   );
 
   assert.deepEqual(result, { id: "email_test_123" });
-  assert.equal(sent?.from, "Ritewheel Autos <no-reply@example.test>");
-  assert.equal(sent?.idempotencyKey, "customer-auth/verification/cuid123");
-  assert.equal(sent?.to, "customer@example.test");
+  assert.equal(sentMessages[0]?.from, "Ritewheel Autos <no-reply@example.test>");
+  assert.equal(sentMessages[0]?.idempotencyKey, "customer-auth/verification/cuid123");
+  assert.equal(sentMessages[0]?.to, "customer@example.test");
 });
 
 test("rejects invalid outbound input and hides provider error details behind a safe error", async () => {
