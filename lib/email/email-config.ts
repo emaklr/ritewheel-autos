@@ -94,12 +94,13 @@ export function buildCustomerAuthUrl(
   kind: CustomerAuthEmailLinkKind,
   token: string,
   appUrl: string,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
 ): string {
   if (!TOKEN_PATTERN.test(token)) {
     throw new TypeError("Customer authentication token has an invalid format.");
   }
 
-  const canonicalOrigin = validateCanonicalAppUrl(appUrl, "production");
+  const canonicalOrigin = validateCanonicalAppUrl(appUrl, nodeEnv);
   const path =
     kind === "verification"
       ? "/account/verify-email"
