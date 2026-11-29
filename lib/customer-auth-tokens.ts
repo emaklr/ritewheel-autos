@@ -78,7 +78,7 @@ export async function issueCustomerAuthToken(
       tokenRecordId: record.id,
       expiresAt,
     };
-  });
+  }, { isolationLevel: "Serializable" });
 }
 
 /**
