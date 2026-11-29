@@ -119,6 +119,8 @@ Safety rules:
 - Perform linking transactionally and idempotently; repeated verification must not duplicate or corrupt associations.
 - Record an auditable system event without logging tokens or unnecessary personal data.
 
+The verification transaction now links eligible unclaimed requests only when exactly one CRM Customer matches the verified email and it is the account's own Customer record. Enquiries, test-drive requests and sourcing requests with ambiguous CRM identity or conflicting existing ownership remain unchanged and receive durable `CustomerIdentityAuditEvent` review records. The same transaction records successful links, uses serializable isolation, and is safe to retry; it never matches by name, phone, IP or browser state.
+
 Eligible legacy request types are Enquiry, TestDriveRequest and SourcingRequest. These models retain their original contact snapshots and now have nullable Customer relations. Existing records remain unlinked until a controlled, reviewed backfill. For future guest submissions, resolve/create a CRM Customer conservatively and attach the request. Shared family/business email addresses and duplicate CRM records mean email matches must not trigger destructive merges.
 
 Ambiguous records remain unlinked until staff review. Phone-only or name-only matches are never automatically linked.
@@ -173,8 +175,8 @@ CRM still needs a separate decision on whether Lead represents an individual enq
 2. Add nullable Customer relations to request records (merged). Generate and inspect the read-only backfill preview. Do not write any associations until duplicate-handling rules and the complete report have been reviewed.
 3. Add customer sessions and purpose-bound token persistence (merged). Add server-only session creation/resolution/revocation helpers, enforcing the seven-day idle and thirty-day absolute expiry policies (merged). Public routes remain gated.
 4. Add the customer-only Argon2id password service, typed Resend email provider, atomic verification-token issuance/consumption and strict Origin checks (merged).
-5. Add gated registration, email verification and resend APIs (merged; rollout disabled). Add login, logout-current, logout-all and session introspection APIs (implemented; rollout disabled). Add generic forgot-password and atomic password-reset APIs (implemented; rollout disabled). Password change and remaining account-security features remain next.
-6. Enable guarded guest-history linking after verification.
+5. Add gated registration, email verification and resend APIs (merged; rollout disabled). Add login, logout-current, logout-all and session introspection APIs (implemented; rollout disabled). Add generic forgot-password and atomic password-reset APIs (implemented; rollout disabled). Authenticated password change and atomic session/reset-token revocation merged; rollout remains gated.
+6. Add guarded transactional guest-history linking after verification (this PR): exact normalized email only, no automatic linking across duplicate Customer records, no overwriting existing request ownership, and durable audit/review events.
 7. Integrate account ownership into My Garage and customer features.
 8. Add distributed rate limiting, CSRF/origin protection, security logging and production configuration.
 9. Migrate AdminUser roles separately, preserving existing admin access.

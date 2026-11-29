@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getPrismaClient } from "@/lib/db";
+import { linkVerifiedCustomerHistory } from "@/lib/customer-history-link";
 import {
   createCustomerAuthToken,
   getCustomerAuthTokenExpiry,
@@ -114,6 +115,9 @@ export async function verifyCustomerEmailToken(
       select: {
         id: true,
         customerAccountId: true,
+        customerAccount: {
+          select: { id: true, customerId: true, email: true },
+        },
       },
     });
 
@@ -146,6 +150,12 @@ export async function verifyCustomerEmailToken(
       throw new Error("Customer verification could not be completed atomically.");
     }
 
+    await linkVerifiedCustomerHistory(tx, {
+      customerAccountId: record.customerAccount.id,
+      accountCustomerId: record.customerAccount.customerId,
+      verifiedEmail: record.customerAccount.email,
+    });
+
     return true;
-  });
+  }, { isolationLevel: "Serializable" });
 }

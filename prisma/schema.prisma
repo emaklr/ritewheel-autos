@@ -55,6 +55,24 @@ enum CustomerAuthTokenPurpose {
   PASSWORD_RESET
 }
 
+enum CustomerIdentityAuditEventType {
+  GUEST_HISTORY_LINKED
+  GUEST_HISTORY_REVIEW_REQUIRED
+}
+
+enum CustomerIdentityRequestType {
+  ENQUIRY
+  TEST_DRIVE
+  SOURCING_REQUEST
+}
+
+enum CustomerIdentityReviewReason {
+  MULTIPLE_CUSTOMER_RECORDS
+  ACCOUNT_CUSTOMER_MISMATCH
+  CUSTOMER_EMAIL_MISMATCH
+  REQUEST_ALREADY_LINKED_ELSEWHERE
+}
+
 model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -119,6 +137,7 @@ model CustomerAccount {
   customer   Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
   sessions   CustomerSession[]
   authTokens CustomerAuthToken[]
+  identityEvents CustomerIdentityAuditEvent[]
 
   @@index([status, emailVerifiedAt])
 }
@@ -154,6 +173,23 @@ model CustomerAuthToken {
 
   @@index([customerAccountId, purpose, expiresAt])
   @@index([expiresAt])
+}
+
+/// Auditable guest-history linking decisions. Review events are consumed by the future CRM review queue.
+model CustomerIdentityAuditEvent {
+  id                String                       @id @default(cuid())
+  customerAccountId String
+  eventType         CustomerIdentityAuditEventType
+  requestType       CustomerIdentityRequestType
+  requestId         String
+  reason            CustomerIdentityReviewReason?
+  createdAt         DateTime                     @default(now())
+
+  customerAccount CustomerAccount @relation(fields: [customerAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([customerAccountId, eventType, requestType, requestId], map: "CustomerIdentityAuditEvent_account_event_request_key")
+  @@index([customerAccountId, createdAt], map: "CustomerIdentityAuditEvent_account_createdAt_idx")
+  @@index([eventType, createdAt], map: "CustomerIdentityAuditEvent_event_createdAt_idx")
 }
 
 model Vehicle {
