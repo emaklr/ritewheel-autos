@@ -13,7 +13,7 @@ export function createResendEmailProvider(apiKey: string): EmailProvider {
     throw new TypeError("A Resend API key is required.");
   }
 
-  const resend = new Resend(apiKey);
+  const resend = new Resend(apiKey.trim());
 
   return {
     async send(message: OutboundEmail) {
@@ -29,9 +29,7 @@ export function createResendEmailProvider(apiKey: string): EmailProvider {
       );
 
       if (error) {
-        throw new EmailDeliveryError("Resend rejected the transactional email request.", {
-          cause: error,
-        });
+        throw new EmailDeliveryError("Resend rejected the transactional email request.");
       }
       if (!data?.id) {
         throw new EmailDeliveryError("Resend did not return an email identifier.");
