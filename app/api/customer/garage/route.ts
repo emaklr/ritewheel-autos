@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentCustomer } from "@/lib/customer-auth";
 import { isAllowedCustomerAuthMutation } from "@/lib/customer-auth-origin";
