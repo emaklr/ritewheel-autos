@@ -15,7 +15,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "admin:create": "prisma generate && tsx scripts/create-admin.ts",
-    "test": "node --conditions=react-server --import tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts lib/customer-password.test.ts lib/email/email-foundation.test.ts lib/customer-auth-security.test.ts lib/customer-auth-feature.test.ts lib/customer-auth-http.test.ts lib/customer-registration-core.test.ts lib/customer-login-core.test.ts lib/customer-password-reset-core.test.ts lib/customer-password-change-core.test.ts lib/customer-history-link-core.test.ts lib/customer-garage-core.test.ts lib/customer-comparison-core.test.ts",
+    "test": "node --conditions=react-server --import tsx --test lib/rate-limit.test.ts lib/customer-backfill-preview.test.ts lib/customer-session-core.test.ts lib/customer-password.test.ts lib/email/email-foundation.test.ts lib/customer-auth-security.test.ts lib/customer-auth-feature.test.ts lib/customer-auth-http.test.ts lib/customer-registration-core.test.ts lib/customer-login-core.test.ts lib/customer-password-reset-core.test.ts lib/customer-password-change-core.test.ts lib/customer-history-link-core.test.ts lib/customer-garage-core.test.ts lib/customer-comparison-core.test.ts lib/customer-vehicle-preferences-core.test.ts",
     "customers:backfill:preview": "prisma generate && tsx scripts/preview-customer-backfill.ts"
   },
   "dependencies": {
