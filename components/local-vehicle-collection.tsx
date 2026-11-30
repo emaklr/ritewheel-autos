@@ -251,7 +251,7 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
       {source === "account" && guestSlugs.length > 0 ? (
         <div className="collection-message">
           <p>
-            You have {guestSlugs.length} vehicle{guestSlugs.length === 1 ? "" : "s"} saved on this browser.
+            You have {guestSlugs.length} vehicle{guestSlugs.length === 1 ? "" : "s"} {isSaved ? "saved on this browser" : "in your browser comparison"}.
             They have not been moved to your account automatically.
           </p>
           <button
