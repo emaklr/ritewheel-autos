@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getPublicDealershipSettings } from "@/lib/dealership-settings";
+import { isCustomerAuthFeatureEnabled } from "@/lib/customer-auth-feature";
 
 const links = [
   { href: "/", label: "Home" },
@@ -16,6 +17,7 @@ type SiteHeaderProps = {
 
 export async function SiteHeader({ showConciergeLauncher = true }: SiteHeaderProps = {}) {
   const settings = await getPublicDealershipSettings();
+  const customerAccountsEnabled = isCustomerAuthFeatureEnabled();
 
   return (
     <>
@@ -33,6 +35,7 @@ export async function SiteHeader({ showConciergeLauncher = true }: SiteHeaderPro
           </nav>
 
           <div className="header-actions">
+            {customerAccountsEnabled ? <Link href="/account" className="header-compare">My Account</Link> : null}
             <Link href="/garage" className="header-compare">My Garage</Link>
             <Link href="/compare" className="header-compare">Compare</Link>
             <Link href="/contact" className="button button-gold button-small">Get in touch <span aria-hidden="true">↗</span></Link>
@@ -44,6 +47,7 @@ export async function SiteHeader({ showConciergeLauncher = true }: SiteHeaderPro
               {links.map((link) => (
                 <Link key={link.href} href={link.href}>{link.label}</Link>
               ))}
+              {customerAccountsEnabled ? <Link href="/account">My Account</Link> : null}
               <Link href="/garage">My Garage</Link>
               <Link href="/compare">Compare vehicles</Link>
               <Link href="/contact">Get in touch</Link>
