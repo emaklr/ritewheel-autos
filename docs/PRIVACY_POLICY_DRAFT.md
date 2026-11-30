@@ -10,7 +10,7 @@
 
 ## 1. Who is responsible for your information?
 
-Ritewheel Autos is operated by **[REVIEW REQUIRED: full legal name of the dealership/company]**, of **[REVIEW REQUIRED: registered/business address]** (referred to as “Ritewheel”, “we”, “us” or “our”).
+Ritewheel Autos is operated by **Ritewheel Autos** (registered business name, as confirmed by the business owner), of **[REVIEW REQUIRED: registered/business address]** (referred to as “Ritewheel”, “we”, “us” or “our”).
 
 For privacy questions or requests, contact **[REVIEW REQUIRED: dedicated privacy email address]** or write to **[REVIEW REQUIRED: postal address]**.
 
