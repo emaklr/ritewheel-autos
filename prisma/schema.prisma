@@ -139,6 +139,7 @@ model CustomerAccount {
   authTokens CustomerAuthToken[]
   identityEvents CustomerIdentityAuditEvent[]
   savedVehicles SavedVehicle[]
+  comparisonVehicles CustomerComparisonVehicle[]
 
   @@index([status, emailVerifiedAt])
 }
@@ -174,6 +175,22 @@ model SavedVehicle {
   @@unique([customerAccountId, vehicleId], map: "SavedVehicle_account_vehicle_key")
   @@index([customerAccountId, createdAt], map: "SavedVehicle_account_createdAt_idx")
   @@index([vehicleId], map: "SavedVehicle_vehicleId_idx")
+}
+
+/// One account-owned comparison synchronized across devices. Slots are fixed to 0–2.
+model CustomerComparisonVehicle {
+  id                String   @id @default(cuid())
+  customerAccountId String
+  vehicleId         String
+  position          Int
+  createdAt         DateTime @default(now())
+
+  customerAccount CustomerAccount @relation(fields: [customerAccountId], references: [id], onDelete: Cascade)
+  vehicle         Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@unique([customerAccountId, vehicleId], map: "CustomerComparisonVehicle_account_vehicle_key")
+  @@unique([customerAccountId, position], map: "CustomerComparisonVehicle_account_position_key")
+  @@index([vehicleId], map: "CustomerComparisonVehicle_vehicleId_idx")
 }
 
 /// A single-use, purpose-bound verification or recovery token. Only its hash is stored.
@@ -242,6 +259,7 @@ model Vehicle {
   builds  VehicleBuild[]
   enquiries Enquiry[]
   savedBy SavedVehicle[]
+  comparedBy CustomerComparisonVehicle[]
   testDriveRequests TestDriveRequest[]
 
   @@index([status, publishedAt])

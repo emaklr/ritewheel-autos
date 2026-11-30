@@ -35,10 +35,21 @@ async function readAccountSavedState(vehicleSlug: string): Promise<boolean | nul
   }
 }
 
+async function readAccountComparedState(vehicleSlug: string): Promise<boolean | null> {
+  try {
+    const response = await fetch(`/api/customer/comparison?slug=${encodeURIComponent(vehicleSlug)}`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = await response.json() as { compared?: unknown };
+    return data.compared === true;
+  } catch { return null; }
+}
+
 export function VehicleCardActions({ vehicleSlug, variant = "default" }: { vehicleSlug: string; variant?: "default" | "concierge" }) {
   const [saved, setSaved] = useState(false);
   const [accountMode, setAccountMode] = useState(false);
+  const [accountComparisonMode, setAccountComparisonMode] = useState(false);
   const [compared, setCompared] = useState(false);
+  const [comparisonSaving, setComparisonSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,12 +58,15 @@ export function VehicleCardActions({ vehicleSlug, variant = "default" }: { vehic
     let cancelled = false;
 
     async function sync() {
-      const accountSaved = await readAccountSavedState(vehicleSlug);
+      const [accountSaved, accountCompared] = await Promise.all([
+        readAccountSavedState(vehicleSlug),
+        readAccountComparedState(vehicleSlug),
+      ]);
       if (cancelled) return;
-
       setAccountMode(accountSaved !== null);
+      setAccountComparisonMode(accountCompared !== null);
       setSaved(accountSaved ?? readIds(SAVED_KEY).includes(vehicleSlug));
-      setCompared(readIds(COMPARE_KEY).includes(vehicleSlug));
+      setCompared(accountCompared ?? readIds(COMPARE_KEY).includes(vehicleSlug));
       setReady(true);
     }
 
@@ -119,23 +133,46 @@ export function VehicleCardActions({ vehicleSlug, variant = "default" }: { vehic
     }
   }
 
-  function toggleCompare() {
-    const ids = readIds(COMPARE_KEY);
-    if (ids.includes(vehicleSlug)) {
-      const next = ids.filter((id) => id !== vehicleSlug);
-      writeIds(COMPARE_KEY, next);
-      setCompared(false);
-      setMessage("Removed from comparison.");
-      return;
-    }
-    if (ids.length >= 3) {
-      setMessage("You can compare up to three vehicles at a time.");
-      return;
-    }
-    const next = [...ids, vehicleSlug];
-    writeIds(COMPARE_KEY, next);
-    setCompared(true);
-    setMessage("Added to comparison.");
+  async function toggleCompare() {
+    if (!ready || comparisonSaving) return;
+    const nextCompared = !compared;
+    setComparisonSaving(true);
+    try {
+      if (accountComparisonMode) {
+        const response = nextCompared
+          ? await fetch("/api/customer/comparison", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ slug: vehicleSlug }),
+            })
+          : await fetch(`/api/customer/comparison?slug=${encodeURIComponent(vehicleSlug)}`, { method: "DELETE" });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({})) as { error?: string };
+          setMessage(data.error ?? "Your comparison could not be updated. Please try again.");
+          return;
+        }
+        setCompared(nextCompared);
+        setMessage(nextCompared ? "Added to your account comparison and synced across devices." : "Removed from your account comparison.");
+      } else {
+        const ids = readIds(COMPARE_KEY);
+        if (!nextCompared) {
+          writeIds(COMPARE_KEY, ids.filter((id) => id !== vehicleSlug));
+          setCompared(false);
+          setMessage("Removed from comparison.");
+          return;
+        }
+        if (ids.length >= 3) {
+          setMessage("You can compare up to three vehicles at a time.");
+          return;
+        }
+        writeIds(COMPARE_KEY, [...ids, vehicleSlug]);
+        setCompared(true);
+        setMessage("Added to comparison.");
+      }
+      window.dispatchEvent(new Event("ritewheel-local-collection-updated"));
+    } catch {
+      setMessage("Your comparison could not be updated. Please try again.");
+    } finally { setComparisonSaving(false); }
   }
 
   return (
@@ -161,9 +198,9 @@ export function VehicleCardActions({ vehicleSlug, variant = "default" }: { vehic
         className={compared ? "mini-action is-active" : "mini-action"}
         onClick={toggleCompare}
         aria-pressed={compared}
-        disabled={!ready}
+        disabled={!ready || comparisonSaving}
       >
-        <span aria-hidden="true">⇄</span> {compared ? "Comparing" : "Compare"}
+        <span aria-hidden="true">⇄</span> {comparisonSaving ? "Updating…" : compared ? "Comparing" : "Compare"}
       </button>
       <span className="sr-only" role="status" aria-live="polite">{message}</span>
     </div>

@@ -27,25 +27,27 @@ function readSlugs(key: string): string[] {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(value)
-      ? [...new Set(value.filter((item): item is string => typeof item === "string"))].slice(0, 50)
+      ? [...new Set(value.filter((item): item is string => typeof item === "string"))].slice(0, key === KEYS.compare ? 3 : 50)
       : [];
   } catch {
     return [];
   }
 }
 
-function writeSavedSlugs(slugs: string[]) {
-  window.localStorage.setItem(KEYS.saved, JSON.stringify([...new Set(slugs)].slice(0, 50)));
+function writeSlugs(key: string, slugs: string[]) {
+  const limit = key === KEYS.compare ? 3 : 50;
+  window.localStorage.setItem(key, JSON.stringify([...new Set(slugs)].slice(0, limit)));
   window.dispatchEvent(new Event("ritewheel-local-collection-updated"));
 }
 
 export function LocalVehicleCollection({ mode }: { mode: Mode }) {
-  const [source, setSource] = useState<CollectionSource>(mode === "saved" ? "checking" : "local");
+  const [source, setSource] = useState<CollectionSource>("checking");
   const [slugs, setSlugs] = useState<string[]>([]);
   const [vehicles, setVehicles] = useState<VehicleSummary[]>([]);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [accountItems, setAccountItems] = useState<AccountGarageItem[]>([]);
+  const [accountCompareItems, setAccountCompareItems] = useState<VehicleSummary[]>([]);
   const [accountCursor, setAccountCursor] = useState<string | null>(null);
   const [accountError, setAccountError] = useState("");
   const [accountNotice, setAccountNotice] = useState("");
@@ -57,46 +59,38 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
   const [accountReload, setAccountReload] = useState(0);
 
   useEffect(() => {
-    if (mode !== "saved") return;
-
     let cancelled = false;
-
-    fetch("/api/customer/garage?limit=50", { cache: "no-store" })
+    const endpoint = mode === "saved" ? "/api/customer/garage?limit=50" : "/api/customer/comparison";
+    fetch(endpoint, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
-          if (response.status === 503) {
-            setAccountNotice("Account syncing is not available right now. Your browser-only Garage is shown below.");
-          } else {
-            setAccountNotice("");
-          }
+          if (response.status === 503) setAccountNotice("Account syncing is not available right now. Your browser-only collection is shown below.");
+          else setAccountNotice("");
           if (!cancelled) setSource("local");
           return;
         }
-
-        const data = await response.json() as {
-          items: AccountGarageItem[];
-          nextCursor: string | null;
-        };
+        const data = await response.json() as { items: AccountGarageItem[] | VehicleSummary[]; nextCursor?: string | null };
         if (cancelled) return;
-        setAccountItems(data.items);
-        setAccountCursor(data.nextCursor);
-        setGuestSlugs(readSlugs(KEYS.saved));
+        if (mode === "saved") {
+          setAccountItems(data.items as AccountGarageItem[]);
+          setAccountCursor(data.nextCursor ?? null);
+        } else {
+          setAccountCompareItems(data.items as VehicleSummary[]);
+        }
+        setGuestSlugs(readSlugs(KEYS[mode]));
         setAccountNotice("");
         setSource("account");
       })
       .catch(() => {
         if (cancelled) return;
-        setAccountNotice("Account syncing could not be reached. Your browser-only Garage is shown below.");
+        setAccountNotice("Account syncing could not be reached. Your browser-only collection is shown below.");
         setSource("local");
       });
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [mode, accountReload]);
 
   useEffect(() => {
-    if (mode === "saved" && source !== "local") return;
+    if (source !== "local") return;
 
     const sync = () => setSlugs(readSlugs(KEYS[mode]));
     sync();
@@ -112,7 +106,7 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
   const localLoading = currentKey.length > 0 && loadedKey !== currentKey;
   const localVehicles = currentKey.length > 0 && loadedKey === currentKey ? vehicles : [];
   const currentError = currentKey.length > 0 && loadedKey === currentKey ? error : "";
-  const accountVehicles = accountItems.map((item) => item.vehicle);
+  const accountVehicles = mode === "saved" ? accountItems.map((item) => item.vehicle) : accountCompareItems;
   const currentVehicles = source === "account" ? accountVehicles : localVehicles;
   const isLoading = source === "checking" || (source === "local" && localLoading);
   const isSaved = mode === "saved";
@@ -148,16 +142,15 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
       setMutatingSlug(vehicleSlug);
       setAccountError("");
       try {
-        const response = await fetch(
-          `/api/customer/garage?slug=${encodeURIComponent(vehicleSlug)}`,
-          { method: "DELETE" },
-        );
+        const endpoint = mode === "saved" ? "/api/customer/garage" : "/api/customer/comparison";
+        const response = await fetch(`${endpoint}?slug=${encodeURIComponent(vehicleSlug)}`, { method: "DELETE" });
         if (!response.ok) {
           const data = await response.json().catch(() => ({})) as { error?: string };
           setAccountError(data.error ?? "This vehicle could not be removed.");
           return;
         }
-        setAccountItems((items) => items.filter((item) => item.vehicle.slug !== vehicleSlug));
+        if (mode === "saved") setAccountItems((items) => items.filter((item) => item.vehicle.slug !== vehicleSlug));
+        else setAccountCompareItems((items) => items.filter((item) => item.slug !== vehicleSlug));
         window.dispatchEvent(new Event("ritewheel-local-collection-updated"));
       } catch {
         setAccountError("This vehicle could not be removed. Please try again.");
@@ -169,7 +162,7 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
 
     const next = slugs.filter((slug) => slug !== vehicleSlug);
     if (mode === "saved") {
-      writeSavedSlugs(next);
+      writeSlugs(KEYS.saved, next);
     } else {
       window.localStorage.setItem(KEYS.compare, JSON.stringify(next.slice(0, 3)));
       window.dispatchEvent(new Event("ritewheel-local-collection-updated"));
@@ -200,34 +193,30 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
     }
   }
 
-  async function importGuestSaves() {
+  async function importGuestItems() {
     if (guestSlugs.length === 0 || importingGuestSaves) return;
     setImportingGuestSaves(true);
     setImportNotice("");
     const remaining: string[] = [];
     let imported = 0;
-
+    const endpoint = mode === "saved" ? "/api/customer/garage" : "/api/customer/comparison";
     for (const slug of guestSlugs) {
       try {
-        const response = await fetch("/api/customer/garage", {
+        const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug }),
         });
         if (response.ok) imported += 1;
         else remaining.push(slug);
-      } catch {
-        remaining.push(slug);
-      }
+      } catch { remaining.push(slug); }
     }
-
-    writeSavedSlugs(remaining);
+    writeSlugs(KEYS[mode], remaining);
     setGuestSlugs(remaining);
-    setImportNotice(
-      remaining.length === 0
-        ? `${imported} browser-saved vehicle${imported === 1 ? "" : "s"} added to your account.`
-        : `${imported} saved; ${remaining.length} could not be moved and remain on this browser.`,
-    );
+    const itemLabel = mode === "saved" ? "browser-saved vehicle" : "browser comparison vehicle";
+    setImportNotice(remaining.length === 0
+      ? `${imported} ${itemLabel}${imported === 1 ? "" : "s"} added to your account.`
+      : `${imported} added; ${remaining.length} could not be moved and remain on this browser.`);
     setAccountReload((value) => value + 1);
     setImportingGuestSaves(false);
   }
@@ -252,7 +241,9 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
             ? source === "account"
               ? "Your saved vehicles are linked to your customer account and available across devices."
               : "Your guest saves stay on this browser. Customer account syncing becomes available when account access is enabled."
-            : "Review up to three vehicles side by side. Your comparison is stored on this browser."}</p>
+            : source === "account"
+              ? "Your comparison is linked to your customer account and available across devices."
+              : "Review up to three vehicles side by side. Your guest comparison stays on this browser."}</p>
         </div>
         <Link href="/inventory" className="button button-outline button-small">Explore inventory</Link>
       </div>
@@ -266,10 +257,10 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
           <button
             type="button"
             className="mini-action"
-            onClick={importGuestSaves}
+            onClick={importGuestItems}
             disabled={importingGuestSaves}
           >
-            {importingGuestSaves ? "Adding to your account…" : "Add browser saves to my account"}
+            {importingGuestSaves ? "Adding to your account…" : isSaved ? "Add browser saves to my account" : "Add browser comparison to my account"}
           </button>
         </div>
       ) : null}
@@ -334,7 +325,7 @@ export function LocalVehicleCollection({ mode }: { mode: Mode }) {
         </div>
       ) : null}
 
-      {source === "account" && accountCursor ? (
+      {source === "account" && isSaved && accountCursor ? (
         <p className="collection-message">
           <button type="button" className="mini-action" onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? "Loading…" : "Load more saved vehicles"}
