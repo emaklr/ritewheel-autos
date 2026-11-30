@@ -228,16 +228,14 @@ export function CustomerResetPasswordForm({ token }: { token: string }) {
 }
 
 export function CustomerVerifyEmailStatus({ token }: { token: string }) {
-  const [state, setState] = useState<"checking" | "success" | "error">("checking");
-  const [message, setMessage] = useState("Checking your verification link…");
+  const [state, setState] = useState<"checking" | "success" | "error">(token ? "checking" : "error");
+  const [message, setMessage] = useState(token
+    ? "Checking your verification link…"
+    : "This verification link is incomplete. Request a new one.");
 
   useEffect(() => {
     let cancelled = false;
-    if (!token) {
-      setState("error");
-      setMessage("This verification link is incomplete. Request a new one.");
-      return () => { cancelled = true; };
-    }
+    if (!token) return () => { cancelled = true; };
 
     fetch("/api/customer/auth/verify-email", {
       method: "POST",
