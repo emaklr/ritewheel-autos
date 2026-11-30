@@ -140,6 +140,7 @@ model CustomerAccount {
   identityEvents CustomerIdentityAuditEvent[]
   savedVehicles SavedVehicle[]
   comparisonVehicles CustomerComparisonVehicle[]
+  vehiclePreferences CustomerVehiclePreference?
 
   @@index([status, emailVerifiedAt])
 }
@@ -191,6 +192,25 @@ model CustomerComparisonVehicle {
   @@unique([customerAccountId, vehicleId], map: "CustomerComparisonVehicle_account_vehicle_key")
   @@unique([customerAccountId, position], map: "CustomerComparisonVehicle_account_position_key")
   @@index([vehicleId], map: "CustomerComparisonVehicle_vehicleId_idx")
+}
+
+/// Customer-editable preferences used to tailor future vehicle discovery.
+/// These belong to the login identity, not the CRM Customer record.
+model CustomerVehiclePreference {
+  id                String   @id @default(cuid())
+  customerAccountId String   @unique
+  preferredMakes    String[] @default([])
+  preferredBodyTypes String[] @default([])
+  minBudget         Decimal? @db.Decimal(14, 2)
+  maxBudget         Decimal? @db.Decimal(14, 2)
+  budgetCurrency    String?  @db.VarChar(3)
+  transmission      String?  @db.VarChar(32)
+  fuelType          String?  @db.VarChar(32)
+  intendedUse       String?  @db.VarChar(80)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customerAccount CustomerAccount @relation(fields: [customerAccountId], references: [id], onDelete: Cascade)
 }
 
 /// A single-use, purpose-bound verification or recovery token. Only its hash is stored.
