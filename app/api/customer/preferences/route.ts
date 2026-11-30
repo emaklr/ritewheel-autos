@@ -124,7 +124,9 @@ export async function GET() {
     });
 
     return customerAuthJson({
-      preferences: row ? serializePreferences(row) : EMPTY_CUSTOMER_VEHICLE_PREFERENCES,
+      preferences: row
+        ? serializePreferences(row)
+        : { ...EMPTY_CUSTOMER_VEHICLE_PREFERENCES, updatedAt: null },
     });
   } catch {
     console.error("Customer vehicle preferences could not be loaded.");
