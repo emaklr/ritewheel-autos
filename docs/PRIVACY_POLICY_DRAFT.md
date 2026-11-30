@@ -170,7 +170,7 @@ We may update this notice when the product, vendors, processing purposes or appl
 
 Do not publish this draft until all of the following are resolved:
 
-- [ ] Confirm the legal entity that operates Ritewheel and its registered/business address.
+- [ ] Confirm the legal entity that operates Ritewheel and whether **Lagos, Nigeria** is sufficient for the registered/business address or a fuller street/postal address must be listed.
 - [ ] Confirm the privacy contact email and postal/contact details.
 - [ ] Confirm the lawful basis for each purpose, including a legitimate-interest assessment where used.
 - [ ] Complete vendor/subprocessor and data-processing agreement review.
